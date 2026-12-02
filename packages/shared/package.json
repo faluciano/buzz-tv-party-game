@@ -4,7 +4,8 @@
   "main": "index.ts",
   "type": "module",
   "scripts": {
-    "typecheck": "npx tsc --noEmit"
+    "typecheck": "bunx tsc --noEmit",
+    "test": "bun test"
   },
   "devDependencies": {
     "@couch-kit/core": "0.11.0",

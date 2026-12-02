@@ -23,5 +23,11 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
-      - name: Build
+      - name: Test
+        run: bun run test
+
+      - name: Build controller
         run: bun run build:client
+
+      - name: Build display
+        run: bun run build:display

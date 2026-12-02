@@ -1,72 +1,122 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   useGameClient,
-  createRelayTransport,
+  createAutoTransport,
   useRelayRoom,
+  useDebugPanel,
   describeRelayError,
+  type AutoTransport,
 } from "@couch-kit/client";
+import { DebugOverlay } from "@couch-kit/devtools";
 import { gameReducer, initialState } from "@my-game/shared";
 import { JoinScreen } from "./JoinScreen";
 
-// Default relay endpoint for cross-network play. Override at build time with
-// VITE_RELAY_URL, or per-link with a `&relay=wss://...` query param.
-const DEFAULT_RELAY_URL =
+// Relay endpoint for cross-network play, from build config only. A relay named
+// in the page URL would be one anyone can name, and the phone would send its
+// session to it.
+const RELAY_URL =
   (import.meta.env.VITE_RELAY_URL as string | undefined) ??
   "wss://couch-kit-relay.faluciano.workers.dev";
 
-/**
- * Relay play is chosen by room code: `?room=CODE` (what the display's QR links
- * to) or typed on the join screen. `&relay=wss://...` overrides the endpoint.
- *
- * With no code we show the join screen rather than attempting a LAN connection:
- * a hosted controller has no LAN host to reach, so that attempt can only hang.
- */
-function relayEndpoint(): string {
-  if (typeof window === "undefined") return DEFAULT_RELAY_URL;
-  return (
-    new URLSearchParams(window.location.search).get("relay") ?? DEFAULT_RELAY_URL
-  );
-}
+// TV WebSocket for dev mode, when Vite on a laptop serves the controller to
+// phones and the TV runs the game: e.g. `ws://192.168.1.20:8082`. Unset, a page
+// served by the TV itself finds the TV's socket on its own.
+const HOST_WS_URL = import.meta.env.VITE_HOST_WS_URL as string | undefined;
 
+// Verbose logs and the debug overlay: on in dev, or with `?debug` on the page.
+const DEBUG =
+  import.meta.env.DEV ||
+  (typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).has("debug"));
+
+/**
+ * One controller for both ways to play:
+ *
+ * - **LAN (Android TV):** the TV serves this page over `http://<lan-ip>:8080`,
+ *   so there is no room code and the controller talks to the TV's WebSocket.
+ * - **Relay (browser display):** a room code — `?room=CODE` from the display's
+ *   QR, or typed on the join screen — selects the relay.
+ *
+ * Anything else (the hosted controller opened without a code) shows the join
+ * screen instead of trying a LAN socket that cannot exist and would only hang.
+ */
 export default function App() {
   const { roomId, setRoomId } = useRelayRoom();
+  // Bumped on every join so that submitting the *same* code again (after a
+  // "room isn't open" error, say) still starts a fresh connection.
+  const [attempt, setAttempt] = useState(0);
 
-  // The client is only mounted once a room exists. Rendering the join screen
-  // while `useGameClient` runs is not enough — with no relay transport it falls
-  // back to the LAN socket and retries a host that cannot exist here, and those
-  // retries stomp on the status the join screen is trying to report.
-  if (!roomId) return <JoinScreen onJoin={setRoomId} />;
-
-  return <Controller key={roomId} roomId={roomId} onRejoin={setRoomId} />;
-}
-
-function Controller({
-  roomId,
-  onRejoin,
-}: {
-  readonly roomId: string;
-  readonly onRejoin: (code: string) => void;
-}) {
-  const url = useMemo(relayEndpoint, []);
-  const createTransport = useMemo(
-    () => createRelayTransport({ url, roomId }),
-    [url, roomId],
+  const transport = useMemo(
+    () =>
+      createAutoTransport({
+        relayUrl: RELAY_URL,
+        roomId: roomId ?? null,
+        url: HOST_WS_URL,
+      }),
+    [roomId],
   );
 
-  const { state, sendAction, status, disconnectReason } = useGameClient({
+  const join = (code: string) => {
+    setRoomId(code);
+    setAttempt((n) => n + 1);
+  };
+
+  if (transport.kind === "none") return <JoinScreen onJoin={join} />;
+
+  return (
+    <Controller
+      key={`${transport.connectionKey}#${attempt}`}
+      transport={transport}
+      onJoin={join}
+    />
+  );
+}
+
+const STATUS_TEXT = {
+  connecting: "Connecting…",
+  connected: "Connected",
+  disconnected: "Disconnected",
+  error: "Connection problem — retrying…",
+} as const;
+
+function Controller({
+  transport,
+  onJoin,
+}: {
+  readonly transport: Exclude<AutoTransport, { kind: "none" }>;
+  readonly onJoin: (code: string) => void;
+}) {
+  const client = useGameClient({
     reducer: gameReducer,
     initialState,
-    debug: true,
-    createTransport,
+    debug: DEBUG,
+    createTransport: transport.createTransport,
+    connectionKey: transport.connectionKey,
   });
+  const { state, sendAction, status, disconnectReason, reconnect } = client;
+  const debugData = useDebugPanel({ ...client, enabled: DEBUG });
 
-  // A terminal relay failure (wrong or expired code, full room) is worth
-  // explaining; an ordinary drop is retried and needs no screen.
-  const joinError = describeRelayError(disconnectReason);
-  if (joinError) return <JoinScreen onJoin={onRejoin} error={joinError} />;
+  // A terminal relay failure (wrong or expired code, full room, the display
+  // closed) is worth explaining; an ordinary drop is retried and needs no screen.
+  const joinError =
+    transport.kind === "relay" ? describeRelayError(disconnectReason) : null;
+  if (joinError && transport.kind === "relay") {
+    return (
+      <JoinScreen
+        onJoin={onJoin}
+        error={joinError}
+        initialCode={transport.roomId}
+      />
+    );
+  }
+
+  const connected = status === "connected";
+  const where =
+    transport.kind === "relay" ? `Room ${transport.roomId}` : "Local";
 
   const handleBuzz = () => {
-    sendAction({ type: "BUZZ" });
+    const action = { type: "BUZZ" } as const;
+    if (sendAction(action)) debugData.logAction(action);
   };
 
   return (
@@ -76,7 +126,7 @@ function Controller({
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        height: "100vh",
+        height: "100dvh",
         backgroundColor: "#1a1a1a",
         color: "white",
         fontFamily: "system-ui, sans-serif",
@@ -86,6 +136,8 @@ function Controller({
 
       <button
         onClick={handleBuzz}
+        disabled={!connected}
+        aria-label="Buzz"
         style={{
           width: "200px",
           height: "200px",
@@ -95,14 +147,15 @@ function Controller({
           color: "white",
           fontSize: "2rem",
           fontWeight: "bold",
-          cursor: "pointer",
+          cursor: connected ? "pointer" : "not-allowed",
+          opacity: connected ? 1 : 0.4,
           boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.5)",
-          transition: "transform 0.1s",
+          transition: "transform 0.1s, opacity 0.2s",
+          touchAction: "manipulation",
         }}
-        onMouseDown={(e) => (e.currentTarget.style.transform = "scale(0.95)")}
-        onMouseUp={(e) => (e.currentTarget.style.transform = "scale(1)")}
-        onTouchStart={(e) => (e.currentTarget.style.transform = "scale(0.95)")}
-        onTouchEnd={(e) => (e.currentTarget.style.transform = "scale(1)")}
+        onPointerDown={(e) => (e.currentTarget.style.transform = "scale(0.95)")}
+        onPointerUp={(e) => (e.currentTarget.style.transform = "scale(1)")}
+        onPointerLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
       >
         PRESS ME
       </button>
@@ -112,14 +165,35 @@ function Controller({
       </div>
 
       <div
+        role="status"
         style={{
           marginTop: "1rem",
           fontSize: "0.875rem",
-          color: status === "connected" ? "#4ade80" : "#ef4444",
+          color: connected ? "#4ade80" : "#ef4444",
         }}
       >
-        {`Room ${roomId}`}: {status}
+        {where}: {STATUS_TEXT[status]}
       </div>
+
+      {status === "disconnected" && (
+        <button
+          onClick={reconnect}
+          style={{
+            marginTop: "1rem",
+            padding: "0.5rem 1.25rem",
+            fontSize: "1rem",
+            borderRadius: "0.5rem",
+            border: "1px solid #4b5563",
+            backgroundColor: "transparent",
+            color: "white",
+            cursor: "pointer",
+          }}
+        >
+          Reconnect
+        </button>
+      )}
+
+      {DEBUG && <DebugOverlay data={debugData} defaultCollapsed />}
     </div>
   );
 }
