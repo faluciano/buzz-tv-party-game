@@ -27,17 +27,18 @@ const GameScreen = () => {
   ).length;
 
   useEffect(() => {
-    console.log("[Buzz] GameScreen mounted");
-    console.log("[Buzz] serverUrl:", serverUrl);
-    console.log("[Buzz] clientUrl:", clientUrl);
-    console.log("[Buzz] serverError:", serverError?.message || "none");
-  }, [serverUrl, clientUrl, serverError]);
+    if (!__DEV__) return;
+    console.log("[Buzz] clientUrl:", clientUrl ?? "(starting)");
+    if (serverError) console.warn("[Buzz] serverError:", serverError.message);
+  }, [clientUrl, serverError]);
 
   if (serverError) {
     return (
       <View style={styles.container}>
-        <Text style={styles.errorText}>
-          Server Error: {serverError.message}
+        <Text style={styles.errorTitle}>The game server couldn't start</Text>
+        <Text style={styles.errorText}>{serverError.message}</Text>
+        <Text style={styles.errorHint}>
+          Check that the TV is connected to Wi-Fi, then restart the app.
         </Text>
       </View>
     );
@@ -58,12 +59,18 @@ const GameScreen = () => {
         <View style={styles.rightPanel}>
           <Text style={styles.subtitle}>Scan to Join</Text>
           <View style={styles.qrContainer}>
-            <QRCode
-              value={clientUrl || "waiting..."}
-              size={160}
-              color="black"
-              backgroundColor="white"
-            />
+            {clientUrl ? (
+              <QRCode
+                value={clientUrl}
+                size={160}
+                color="black"
+                backgroundColor="white"
+              />
+            ) : (
+              <View style={styles.qrPlaceholder}>
+                <ActivityIndicator size="large" color="#888888" />
+              </View>
+            )}
           </View>
           <Text style={styles.urlText}>
             {clientUrl || "Starting server..."}
@@ -89,6 +96,7 @@ export default function App() {
   if (error) {
     return (
       <View style={styles.container}>
+        <Text style={styles.errorTitle}>Couldn't prepare the game</Text>
         <Text style={styles.errorText}>{error}</Text>
       </View>
     );
@@ -96,7 +104,7 @@ export default function App() {
 
   return (
     <GameHostProvider
-      config={{ reducer: gameReducer, initialState, staticDir, debug: true }}
+      config={{ reducer: gameReducer, initialState, staticDir, debug: __DEV__ }}
     >
       <GameScreen />
     </GameHostProvider>
@@ -169,6 +177,25 @@ const styles = StyleSheet.create({
     fontSize: 20,
     color: "#aaaaaa",
     marginTop: 20,
+  },
+  qrPlaceholder: {
+    width: 160,
+    height: 160,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  errorTitle: {
+    fontSize: 28,
+    fontWeight: "bold",
+    color: "#ffffff",
+    textAlign: "center",
+    marginBottom: 12,
+  },
+  errorHint: {
+    fontSize: 16,
+    color: "#888888",
+    textAlign: "center",
+    marginTop: 12,
   },
   errorText: {
     fontSize: 18,

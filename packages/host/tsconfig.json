@@ -1,14 +1,13 @@
 {
+  "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "resolveJsonModule": true,
     "baseUrl": ".",
     "paths": {
       "@my-game/shared": ["../shared"],
       "@my-game/shared/*": ["../shared/*"]
-    },
-    "composite": true
+    }
   },
-  "extends": "expo/tsconfig.base",
-  "include": [".", "../shared"],
-  "references": [{ "path": "../shared" }]
+  "include": ["."],
+  "exclude": ["node_modules", "android", "ios"]
 }

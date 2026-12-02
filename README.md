@@ -74,8 +74,12 @@ controller without a room code shows a **join screen** where the code can be
 typed — codes are case-insensitive, so reading one off a TV works. A code that
 is wrong or expired says so rather than spinning.
 
-The Android TV flow is unaffected; it still serves its own controller over the
-LAN.
+The Android TV flow is unaffected: the TV serves the same controller over the
+LAN, and a page loaded from the TV's local address connects to the TV directly
+instead of asking for a room code.
+
+Add `?debug` to the controller URL to turn on verbose logs and the
+`@couch-kit/devtools` overlay (both are on by default in `vite dev`).
 
 ### Run it locally
 
@@ -94,7 +98,7 @@ URL is required config with no default in the SDK.
 
 ## Prerequisites
 
-- **Bun** (v1.3.5 or later) - [Install Bun](https://bun.sh/)
+- **Bun** (the version in `packageManager` in the root `package.json`) - [Install Bun](https://bun.sh/)
 - **JDK 17** - Required by Gradle for the Android build
   ```bash
   brew install openjdk@17
@@ -179,21 +183,18 @@ To verify everything is set up correctly:
 # 1. Verify dependencies are installed
 bun install
 
-# 2. Typecheck all packages
+# 2. Typecheck every package (shared, client, display, host)
 bun run typecheck
-# Should complete with no errors
 
-# 3. Build the client
+# 3. Run the reducer tests
+bun run test
+
+# 4. Build the controller and the display
 bun run build:client
-# Should show: "built in XXXms" with no errors
-
-# 4. Start the client dev server
-cd packages/client && bun run dev
-# Should start on http://localhost:5173
+bun run build:display
 ```
 
-**Build Status**: ✅ Client builds successfully  
-**Type Checking**: ✅ All packages typecheck successfully
+CI runs the same steps on every pull request.
 
 ## Development
 
@@ -216,6 +217,14 @@ For iterating on the client without rebuilding the Android app each time:
    ```
 3. Run the host on the device -- phones will be pointed at your laptop's Vite server instead.
 
+The controller then needs to be told where the TV's game socket is, since it is
+no longer served by the TV. Start Vite with it:
+
+```bash
+cd packages/client
+VITE_HOST_WS_URL="ws://<TV_IP>:8082" bun run dev --host   # --host: reachable from phones
+```
+
 ### Production Build
 
 ```bash
@@ -229,7 +238,8 @@ bun run build:android
 
 ```bash
 bun run build            # Typecheck + build client + bundle into host
-bun run typecheck        # Typecheck shared and client packages
+bun run typecheck        # Typecheck shared, client, display and host
+bun run test             # Reducer tests (bun test)
 bun install              # Install all dependencies
 bun run dev:client       # Start client Vite dev server
 bun run build:client     # Build client for production
@@ -261,15 +271,18 @@ bun run start           # Start Expo development server
 The game uses a Redux-like pattern with a shared reducer:
 
 - **State**: `{ status: string, players: Record<string, IPlayer>, score: number }`
-- **Actions**:
+- **Actions** (anything a phone may send):
   - `BUZZ`: Increments the score by 1
   - `RESET`: Resets the score to 0
-  - `PLAYER_JOINED`: Adds a player to the state (dispatched automatically by `@couch-kit/host`)
-  - `PLAYER_LEFT`: Marks a player as disconnected (dispatched automatically by `@couch-kit/host`)
-  - `PLAYER_RECONNECTED`: Restores a returning player's state on reconnection (dispatched automatically by `@couch-kit/host`)
-  - `PLAYER_REMOVED`: Removes a disconnected player after timeout — default 5 minutes (dispatched automatically by `@couch-kit/host`)
 
-The reducer runs on both the TV (host) and web controller (client), ensuring both sides stay in sync.
+`state.players` is managed by couch-kit, not by this reducer: the host wraps it
+with `createGameReducer`, which handles joins, disconnects, reconnects and
+removal after a timeout (default 5 minutes) through internal actions that phones
+cannot send. Don't add player actions to `GameAction` — every action in that
+union is one a player can dispatch.
+
+The reducer runs on the host (TV or browser display) and on each controller,
+which applies actions optimistically until the host's state arrives.
 
 Player identity is stable across page refreshes and reconnections — `@couch-kit` handles session recovery automatically. The same device always gets the same `playerId`.
 
@@ -292,7 +305,7 @@ React Native app for Android TV. Uses `@couch-kit/host` to:
 
 Vite + React web app for smartphones. Uses `@couch-kit/client` to:
 
-- Connect to the TV via WebSocket
+- Connect to the TV over the LAN, or to a browser display through the relay (`createAutoTransport` picks)
 - Display the controller UI
 - Send actions (BUZZ) to the host
 

@@ -1,17 +1,19 @@
-import { IGameState, IPlayer } from "@couch-kit/core";
+import type { IGameState } from "@couch-kit/core";
 
 export interface GameState extends IGameState {
   score: number;
 }
 
-export type GameAction =
-  | { type: "BUZZ" }
-  | { type: "RESET" }
-  | {
-      type: "PLAYER_JOINED";
-      payload: { id: string; name?: string; avatar?: string };
-    }
-  | { type: "PLAYER_LEFT"; payload: { playerId: string } };
+/**
+ * Actions players (and the host screen) can send.
+ *
+ * Player bookkeeping is not here on purpose: couch-kit wraps this reducer with
+ * `createGameReducer`, which handles joins, leaves, reconnects and removals
+ * through its own internal actions. Anything listed in this union is an action
+ * a phone may send, so a `PLAYER_JOINED` here would let any player add fake
+ * players.
+ */
+export type GameAction = { type: "BUZZ" } | { type: "RESET" };
 
 export const initialState: GameState = {
   status: "lobby",
@@ -27,33 +29,7 @@ export const gameReducer = (
     case "BUZZ":
       return { ...state, score: state.score + 1 };
     case "RESET":
-      return { ...state, score: 0 };
-    case "PLAYER_JOINED": {
-      const { id, name, avatar } = action.payload;
-      const player: IPlayer = {
-        id,
-        name: name || `Player ${Object.keys(state.players).length + 1}`,
-        avatar,
-        isHost: false,
-        connected: true,
-      };
-      return {
-        ...state,
-        players: { ...state.players, [id]: player },
-      };
-    }
-    case "PLAYER_LEFT": {
-      const { playerId } = action.payload;
-      const player = state.players[playerId];
-      if (!player) return state;
-      return {
-        ...state,
-        players: {
-          ...state.players,
-          [playerId]: { ...player, connected: false },
-        },
-      };
-    }
+      return state.score === 0 ? state : { ...state, score: 0 };
     default:
       return state;
   }
