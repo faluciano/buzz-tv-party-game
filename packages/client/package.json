@@ -15,7 +15,7 @@
     "@my-game/shared": "workspace:*"
   },
   "devDependencies": {
-    "@couch-kit/devtools": "3.0.3",
+    "@couch-kit/devtools": "3.0.4",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
     "@vitejs/plugin-react": "^4.0.0",
