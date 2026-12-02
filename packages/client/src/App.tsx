@@ -110,6 +110,13 @@ function Controller({
     );
   }
 
+  // On LAN, a full game (`ROOM_FULL`) is a final close from the TV host;
+  // explain why instead of showing a generic "Disconnected".
+  const lanError =
+    transport.kind === "lan" && disconnectReason === "ROOM_FULL"
+      ? "This game is full."
+      : null;
+
   const connected = status === "connected";
   const where =
     transport.kind === "relay" ? `Room ${transport.roomId}` : "Local";
@@ -165,14 +172,14 @@ function Controller({
       </div>
 
       <div
-        role="status"
+        role={lanError ? "alert" : "status"}
         style={{
           marginTop: "1rem",
           fontSize: "0.875rem",
           color: connected ? "#4ade80" : "#ef4444",
         }}
       >
-        {where}: {STATUS_TEXT[status]}
+        {lanError ?? `${where}: ${STATUS_TEXT[status]}`}
       </div>
 
       {status === "disconnected" && (
@@ -189,7 +196,7 @@ function Controller({
             cursor: "pointer",
           }}
         >
-          Reconnect
+          {lanError ? "Try again" : "Reconnect"}
         </button>
       )}
 
