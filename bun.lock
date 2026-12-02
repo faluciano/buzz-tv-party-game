@@ -12,7 +12,7 @@
       "name": "@my-game/client",
       "version": "1.0.0",
       "dependencies": {
-        "@couch-kit/client": "0.20.0",
+        "@couch-kit/client": "0.21.0",
         "@my-game/shared": "workspace:*",
         "react": "^18.2.0",
         "react-dom": "^18.2.0",
@@ -31,7 +31,7 @@
       "version": "1.0.0",
       "dependencies": {
         "@couch-kit/core": "0.11.1",
-        "@couch-kit/display": "0.7.5",
+        "@couch-kit/display": "0.7.6",
         "@my-game/shared": "workspace:*",
         "react": "^18.2.0",
         "react-dom": "^18.2.0",
@@ -49,7 +49,7 @@
       "name": "@my-game/host",
       "version": "1.0.0",
       "dependencies": {
-        "@couch-kit/host": "2.1.8",
+        "@couch-kit/host": "2.2.0",
         "expo": "~54.0.33",
         "expo-file-system": "~19.0.21",
         "expo-network": "~8.0.0",
@@ -271,17 +271,17 @@
 
     "@couch-kit/cli": ["@couch-kit/cli@0.4.1", "", { "dependencies": { "@couch-kit/core": "0.11.1", "commander": "^15.0.0" }, "bin": { "couch-kit": "dist/index.js" } }, "sha512-msHUZcsObSWeQftLxuitCyffEfBP1cCgdmyQ/JiK2CibVeLfDaUSfhtaPO6ftxkSPyWqswb5CgOl6Ga0bL7/gA=="],
 
-    "@couch-kit/client": ["@couch-kit/client@0.20.0", "", { "dependencies": { "@couch-kit/core": "0.11.1" }, "peerDependencies": { "react": ">=18.0.0" } }, "sha512-ECeJ50t9q0f1e5yhp5K7bVDVCNaW5qyHTP9TxQkxFcH9tArutwq1J4GfXtbEbXtyN527CE+yAzJYSOYZF1Fx/A=="],
+    "@couch-kit/client": ["@couch-kit/client@0.21.0", "", { "dependencies": { "@couch-kit/core": "0.11.1" }, "peerDependencies": { "react": ">=18.0.0" } }, "sha512-/T4R9ECOK8S09EEamRPoD4nJS1Bt6mK05ZG7xNLjdpsRjFafLJeNhxd88TxvOck2+gyHekSX6D330CaW5bC1bg=="],
 
     "@couch-kit/core": ["@couch-kit/core@0.11.1", "", {}, "sha512-/QrYWcD5udPp7XHDmoe2kvudefqoinE5unQxCFffkN+y7jqGLty8xMPLexi/kPxae3FsrHs4BVHu9W3gEz4XLA=="],
 
     "@couch-kit/devtools": ["@couch-kit/devtools@3.0.4", "", { "peerDependencies": { "@couch-kit/client": ">=0.9.0 <1.0.0", "react": ">=18.0.0" }, "optionalPeers": ["@couch-kit/client"] }, "sha512-60wbXMMjKJgmwjvbfWiqqnYfmCAfrTj4a/acXmIFSW6cC6gREsBatIWJlpNiHF5ov5qBtyZNBvfT+HOIVkHn4A=="],
 
-    "@couch-kit/display": ["@couch-kit/display@0.7.5", "", { "dependencies": { "@couch-kit/client": "0.20.0", "@couch-kit/core": "0.11.1", "@couch-kit/runtime": "0.10.0" } }, "sha512-oQX4SUFOFLqh5/3XDUBkTsnz4q1SdkYILZuJVpv6+boDr5e2eN7gJZGQoE4k5Puf3p5rGMi429X8yTgAbvqrbQ=="],
+    "@couch-kit/display": ["@couch-kit/display@0.7.6", "", { "dependencies": { "@couch-kit/client": "0.21.0", "@couch-kit/core": "0.11.1", "@couch-kit/runtime": "0.11.0" } }, "sha512-AdXfd3mzXnbiazohnm8qlNfEY3DWKBeuf/y/y9Z+9yiObAPG9gX1zFzuPVkE6hnb1jPYIxHvLCoYr+HAENgnJg=="],
 
-    "@couch-kit/host": ["@couch-kit/host@2.1.8", "", { "dependencies": { "@couch-kit/core": "0.11.1", "@couch-kit/runtime": "0.10.0", "react-native-nitro-http-server": "^1.9.2" }, "peerDependencies": { "expo": ">=51.0.0", "expo-file-system": ">=19.0.0", "expo-network": ">=7.0.0", "react": ">=18.2.0", "react-native": ">=0.72.0", "react-native-nitro-modules": "~0.35.0" } }, "sha512-3xwXy96TP3YHbNhNiirdOIMVV3GYVQojdJBUXxDVMFtsT7Gs7T9aaDoGr7AUO6l+p+p8oHVPGjE5ONqW2nqbfg=="],
+    "@couch-kit/host": ["@couch-kit/host@2.2.0", "", { "dependencies": { "@couch-kit/core": "0.11.1", "@couch-kit/runtime": "0.11.0", "react-native-nitro-http-server": "^1.9.2" }, "peerDependencies": { "expo": ">=51.0.0", "expo-file-system": ">=19.0.0", "expo-network": ">=7.0.0", "react": ">=18.2.0", "react-native": ">=0.72.0", "react-native-nitro-modules": "~0.35.0" } }, "sha512-Mke9nbpKtjlqt8Zj4O8Tsbi9znJJGd/d7qRGa8J/Fp0BoU8IZNYQ1EdsWFHYCmO9BkWq/VAiV2bJsAyS7KStbw=="],
 
-    "@couch-kit/runtime": ["@couch-kit/runtime@0.10.0", "", { "dependencies": { "@couch-kit/core": "0.11.1" } }, "sha512-/1OO31jf+DL03LPgcnWv2Bg7Izj9HvqC7WfxCVoexboP7ik/4Ef+oQO4Jq3vy95PQfdIoRpHBd730gLXyd/wEw=="],
+    "@couch-kit/runtime": ["@couch-kit/runtime@0.11.0", "", { "dependencies": { "@couch-kit/core": "0.11.1" } }, "sha512-Fs5YR4kTVNxRsOXDB8SJ+UEDxxxyvM8BlOJZV+TnqLq+kYMNBz5TOcQzXPSOCRvTneHbVrTfa3bbqreXW0mV2w=="],
 
     "@esbuild/android-arm": ["@esbuild/android-arm@0.18.20", "", { "os": "android", "cpu": "arm" }, "sha512-fyi7TDI/ijKKNZTUJAQqiG5T7YjJXgnzkURqmGj13C6dCqckZBLdl4h7bkhHt/t0WP+zO9/zwroDvANaOqO5Sw=="],
 

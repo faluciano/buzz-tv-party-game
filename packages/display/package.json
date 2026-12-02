@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@couch-kit/core": "0.11.1",
-    "@couch-kit/display": "0.7.5",
+    "@couch-kit/display": "0.7.6",
     "@my-game/shared": "workspace:*",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",

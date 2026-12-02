@@ -10,7 +10,7 @@
     "prebuild": "expo prebuild"
   },
   "dependencies": {
-    "@couch-kit/host": "2.1.8",
+    "@couch-kit/host": "2.2.0",
     "expo-file-system": "~19.0.21",
     "expo-network": "~8.0.0",
     "react-native-nitro-modules": "^0.35.10",

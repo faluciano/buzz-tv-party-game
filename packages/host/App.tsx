@@ -15,7 +15,7 @@ import {
 } from "@my-game/shared";
 
 const GameScreen = () => {
-  const { state, serverUrl, serverError } = useGameHost<
+  const { state, serverUrl, serverError, wsError } = useGameHost<
     GameState,
     GameAction
   >();
@@ -30,15 +30,26 @@ const GameScreen = () => {
     if (!__DEV__) return;
     console.log("[Buzz] clientUrl:", clientUrl ?? "(starting)");
     if (serverError) console.warn("[Buzz] serverError:", serverError.message);
-  }, [clientUrl, serverError]);
+    if (wsError) console.warn("[Buzz] wsError:", wsError.message);
+  }, [clientUrl, serverError, wsError]);
 
-  if (serverError) {
+  // Either server failing leaves phones unable to play: without the static
+  // server they can't load the controller, and without the WebSocket server
+  // the controller loads but can never connect. Show why instead of a QR code
+  // that leads nowhere.
+  const startupError = serverError ?? wsError;
+  if (startupError) {
     return (
       <View style={styles.container}>
-        <Text style={styles.errorTitle}>The game server couldn't start</Text>
-        <Text style={styles.errorText}>{serverError.message}</Text>
+        <Text style={styles.errorTitle}>
+          {serverError
+            ? "The controller server couldn't start"
+            : "The game server couldn't start"}
+        </Text>
+        <Text style={styles.errorText}>{startupError.message}</Text>
         <Text style={styles.errorHint}>
-          Check that the TV is connected to Wi-Fi, then restart the app.
+          Check that the TV is connected to Wi-Fi and no other game app is
+          running, then restart the app.
         </Text>
       </View>
     );
