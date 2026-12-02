@@ -24,7 +24,7 @@
   },
   "private": true,
   "devDependencies": {
-    "@couch-kit/cli": "0.5.2",
+    "@couch-kit/cli": "0.6.0",
     "@types/react": "~19.1.10",
     "babel-preset-expo": "^54.0.10",
     "typescript": "~5.9.2"
