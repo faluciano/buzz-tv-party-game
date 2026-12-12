@@ -12,14 +12,13 @@
       "name": "@my-game/client",
       "version": "1.0.0",
       "dependencies": {
-        "@couch-kit/client": "0.24.0",
-        "@couch-kit/core": "0.13.0",
+        "@couch-kit/client": "0.25.0",
         "@my-game/shared": "workspace:*",
         "react": "^18.2.0",
         "react-dom": "^18.2.0",
       },
       "devDependencies": {
-        "@couch-kit/devtools": "3.1.1",
+        "@couch-kit/devtools": "3.1.2",
         "@types/react": "^18.2.0",
         "@types/react-dom": "^18.2.0",
         "@vitejs/plugin-react": "^4.0.0",
@@ -32,7 +31,7 @@
       "version": "1.0.0",
       "dependencies": {
         "@couch-kit/core": "0.13.0",
-        "@couch-kit/display": "0.9.0",
+        "@couch-kit/display": "0.10.0",
         "@my-game/shared": "workspace:*",
         "react": "^18.2.0",
         "react-dom": "^18.2.0",
@@ -272,13 +271,13 @@
 
     "@couch-kit/cli": ["@couch-kit/cli@0.7.0", "", { "dependencies": { "@couch-kit/core": "0.13.0", "commander": "^15.0.0" }, "bin": { "couch-kit": "dist/index.js" } }, "sha512-QZ6LA2vGCq41UJ0l7zHun3peFp006IdsovUkdphIecYRTo5tuUXuvBoypT75EFpDbTgHtohGesGi1nhFbVxCTA=="],
 
-    "@couch-kit/client": ["@couch-kit/client@0.24.0", "", { "dependencies": { "@couch-kit/core": "0.13.0" }, "peerDependencies": { "react": ">=18.0.0" } }, "sha512-uYfx67UQVl/1Dx2//8XRF9q5T78VDmk0BNypFhUreLfeV/idAJtD6TEXMOKf4nuhDo5pDbli6sHPOAoQx6i0DA=="],
+    "@couch-kit/client": ["@couch-kit/client@0.25.0", "", { "dependencies": { "@couch-kit/core": "0.13.0" }, "peerDependencies": { "react": ">=18.0.0" } }, "sha512-fQCBq7Bq3V8iwk9mF2hgzP2K089mduEo70PfqyIBtOQMlr2hKhzhi3kU+vysvidICs9VW52nde8QQnKxbqccZw=="],
 
     "@couch-kit/core": ["@couch-kit/core@0.13.0", "", {}, "sha512-vf4t744KrXrvU9Ak61Ql6GWB+kOrC1DW5lPDPKXkyNsO6OI+CRqaXnoC/HDhsT7bEPsJbMIsi8QYBbcgHpe5cw=="],
 
-    "@couch-kit/devtools": ["@couch-kit/devtools@3.1.1", "", { "peerDependencies": { "@couch-kit/client": ">=0.9.0 <1.0.0", "react": ">=18.0.0" }, "optionalPeers": ["@couch-kit/client"] }, "sha512-C/6GnOyk8Q8Pef1iU4PbjxjQfUqMgvmvmWH8CiX5JYNH1ZR0Y72JzX7i6USL+0o/YQibmyGrENGodzqTavuH3g=="],
+    "@couch-kit/devtools": ["@couch-kit/devtools@3.1.2", "", { "peerDependencies": { "@couch-kit/client": ">=0.9.0 <1.0.0", "react": ">=18.0.0" }, "optionalPeers": ["@couch-kit/client"] }, "sha512-i7I3xoy/wnKm53NYkmurELo9ospIONery3Q8xrSPbumO+YW51xUSEb4x8CzOqwVJJ7Cs/hhJ5B6ciiFv/dqiTw=="],
 
-    "@couch-kit/display": ["@couch-kit/display@0.9.0", "", { "dependencies": { "@couch-kit/client": "0.24.0", "@couch-kit/core": "0.13.0", "@couch-kit/runtime": "0.14.0" }, "peerDependencies": { "react": ">=18.0.0" }, "optionalPeers": ["react"] }, "sha512-Fj8p+RjyJJ+Qs3OPuNCEfqfWZylnx5LXeYlGOhM05GRJAMM7H2FCAk1djnYbzlxLX4enoNXMEt8pVgyXBBKt4g=="],
+    "@couch-kit/display": ["@couch-kit/display@0.10.0", "", { "dependencies": { "@couch-kit/client": "0.25.0", "@couch-kit/core": "0.13.0", "@couch-kit/runtime": "0.14.0" }, "peerDependencies": { "react": ">=18.0.0" }, "optionalPeers": ["react"] }, "sha512-WvqQmcVvsVVARCBRLssnNsAY5FvQj+oqQibWSD25LTwmk6ksKmzjN4P3mLkaWRkMrJpcAj6gzNkol8mLSDZMjQ=="],
 
     "@couch-kit/host": ["@couch-kit/host@2.5.0", "", { "dependencies": { "@couch-kit/core": "0.13.0", "@couch-kit/runtime": "0.14.0", "react-native-nitro-http-server": "^1.9.2" }, "peerDependencies": { "expo": ">=51.0.0", "expo-file-system": ">=19.0.0", "expo-network": ">=7.0.0", "react": ">=18.2.0", "react-native": ">=0.72.0", "react-native-nitro-modules": "~0.35.0" } }, "sha512-MpcZNoofjwq/q7nljDlvSnSryGLUPU32CybHBOCf3Q67NEHo2NoRfPj/MGs46sdnM8HMlBxeNnq4ashE/mi4mQ=="],
 
