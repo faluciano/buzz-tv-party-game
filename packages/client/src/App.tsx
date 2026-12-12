@@ -1,14 +1,13 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   useGameClient,
   createAutoTransport,
   useRelayRoom,
   useDebugPanel,
   describeRelayError,
+  ErrorCodes,
   type AutoTransport,
-  type HostError,
 } from "@couch-kit/client";
-import { ErrorCodes } from "@couch-kit/core";
 import { DebugOverlay } from "@couch-kit/devtools";
 import { gameReducer, initialState } from "@my-game/shared";
 import { JoinScreen } from "./JoinScreen";
@@ -75,18 +74,24 @@ export default function App() {
 }
 
 /**
- * Host refusals that end this player's session: the game turned the join away
- * (`canJoin`) or removed the player (`kickPlayer`). Retrying on its own would
- * only knock on the same door, or silently rejoin a removed player.
+ * Final closes from the game host, worded for this game: the join was turned
+ * away (`canJoin`, with the host's reason when it gave one), the player was
+ * removed (`kickPlayer`), or the game is full. The client stops reconnecting
+ * on its own for all three; `null` for anything else.
  */
-function describeHostRejection(error: HostError): string | null {
-  switch (error.code) {
+function describeHostClose(
+  reason: string | null,
+  rejectReason: string | null,
+): string | null {
+  switch (reason) {
     case ErrorCodes.JOIN_REJECTED:
-      return error.message
-        ? `The host didn't let you join: ${error.message}`
+      return rejectReason
+        ? `The host didn't let you join: ${rejectReason}`
         : "The host didn't let you join this game.";
     case ErrorCodes.KICKED:
       return "The host removed you from the game.";
+    case ErrorCodes.ROOM_FULL:
+      return "This game is full.";
     default:
       return null;
   }
@@ -106,8 +111,9 @@ function Controller({
   readonly transport: Exclude<AutoTransport, { kind: "none" }>;
   readonly onJoin: (code: string) => void;
 }) {
-  const [rejection, setRejection] = useState<string | null>(null);
-  const disconnectRef = useRef<() => void>(() => {});
+  // `disconnectReason` carries the code; the host's `canJoin` reason only
+  // arrives with the error itself.
+  const [rejectReason, setRejectReason] = useState<string | null>(null);
   const client = useGameClient({
     reducer: gameReducer,
     initialState,
@@ -115,46 +121,40 @@ function Controller({
     createTransport: transport.createTransport,
     connectionKey: transport.connectionKey,
     onError: (error) => {
-      const message = describeHostRejection(error);
-      if (!message) return;
-      setRejection(message);
-      // Stop here instead of auto-reconnecting; "Try again" reconnects.
-      disconnectRef.current();
+      if (error.code === ErrorCodes.JOIN_REJECTED) {
+        setRejectReason(error.message || null);
+      }
     },
   });
   const { state, sendAction, status, disconnectReason, reconnect } = client;
-  disconnectRef.current = client.disconnect;
   const debugData = useDebugPanel({ ...client, enabled: DEBUG });
 
-  // A terminal relay failure (wrong or expired code, full room, the display
-  // closed) is worth explaining; an ordinary drop is retried and needs no screen.
-  const joinError =
-    transport.kind === "relay" && !rejection
-      ? describeRelayError(disconnectReason)
-      : null;
-  if (joinError && transport.kind === "relay") {
-    return (
-      <JoinScreen
-        onJoin={onJoin}
-        error={joinError}
-        initialCode={transport.roomId}
-      />
-    );
+  // Over the relay, a final close (wrong or expired code, full room, the
+  // display closed, a refused or removed player) goes back to the join screen;
+  // an ordinary drop is retried and needs no screen. The game's own refusals
+  // keep the host's wording; a full relay room keeps the relay's.
+  if (transport.kind === "relay") {
+    const joinError =
+      (disconnectReason !== ErrorCodes.ROOM_FULL &&
+        describeHostClose(disconnectReason, rejectReason)) ||
+      describeRelayError(disconnectReason);
+    if (joinError) {
+      return (
+        <JoinScreen
+          onJoin={onJoin}
+          error={joinError}
+          initialCode={transport.roomId}
+        />
+      );
+    }
   }
 
-  // Final answers from the game host, explained instead of a generic
-  // "Disconnected": a refused or removed player, or (on LAN) a full game —
-  // `ROOM_FULL` is a final close from the TV host.
+  // On LAN, explain the TV host's final answer instead of a generic
+  // "Disconnected".
   const hostError =
-    rejection ??
-    (transport.kind === "lan" && disconnectReason === ErrorCodes.ROOM_FULL
-      ? "This game is full."
-      : null);
-
-  const retry = () => {
-    setRejection(null);
-    reconnect();
-  };
+    transport.kind === "lan"
+      ? describeHostClose(disconnectReason, rejectReason)
+      : null;
 
   const connected = status === "connected";
   const where =
@@ -223,7 +223,7 @@ function Controller({
 
       {status === "disconnected" && (
         <button
-          onClick={retry}
+          onClick={reconnect}
           style={{
             marginTop: "1rem",
             padding: "0.5rem 1.25rem",
