@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   useGameClient,
   createAutoTransport,
@@ -6,7 +6,9 @@ import {
   useDebugPanel,
   describeRelayError,
   type AutoTransport,
+  type HostError,
 } from "@couch-kit/client";
+import { ErrorCodes } from "@couch-kit/core";
 import { DebugOverlay } from "@couch-kit/devtools";
 import { gameReducer, initialState } from "@my-game/shared";
 import { JoinScreen } from "./JoinScreen";
@@ -72,6 +74,24 @@ export default function App() {
   );
 }
 
+/**
+ * Host refusals that end this player's session: the game turned the join away
+ * (`canJoin`) or removed the player (`kickPlayer`). Retrying on its own would
+ * only knock on the same door, or silently rejoin a removed player.
+ */
+function describeHostRejection(error: HostError): string | null {
+  switch (error.code) {
+    case ErrorCodes.JOIN_REJECTED:
+      return error.message
+        ? `The host didn't let you join: ${error.message}`
+        : "The host didn't let you join this game.";
+    case ErrorCodes.KICKED:
+      return "The host removed you from the game.";
+    default:
+      return null;
+  }
+}
+
 const STATUS_TEXT = {
   connecting: "Connecting…",
   connected: "Connected",
@@ -86,20 +106,32 @@ function Controller({
   readonly transport: Exclude<AutoTransport, { kind: "none" }>;
   readonly onJoin: (code: string) => void;
 }) {
+  const [rejection, setRejection] = useState<string | null>(null);
+  const disconnectRef = useRef<() => void>(() => {});
   const client = useGameClient({
     reducer: gameReducer,
     initialState,
     debug: DEBUG,
     createTransport: transport.createTransport,
     connectionKey: transport.connectionKey,
+    onError: (error) => {
+      const message = describeHostRejection(error);
+      if (!message) return;
+      setRejection(message);
+      // Stop here instead of auto-reconnecting; "Try again" reconnects.
+      disconnectRef.current();
+    },
   });
   const { state, sendAction, status, disconnectReason, reconnect } = client;
+  disconnectRef.current = client.disconnect;
   const debugData = useDebugPanel({ ...client, enabled: DEBUG });
 
   // A terminal relay failure (wrong or expired code, full room, the display
   // closed) is worth explaining; an ordinary drop is retried and needs no screen.
   const joinError =
-    transport.kind === "relay" ? describeRelayError(disconnectReason) : null;
+    transport.kind === "relay" && !rejection
+      ? describeRelayError(disconnectReason)
+      : null;
   if (joinError && transport.kind === "relay") {
     return (
       <JoinScreen
@@ -110,12 +142,19 @@ function Controller({
     );
   }
 
-  // On LAN, a full game (`ROOM_FULL`) is a final close from the TV host;
-  // explain why instead of showing a generic "Disconnected".
-  const lanError =
-    transport.kind === "lan" && disconnectReason === "ROOM_FULL"
+  // Final answers from the game host, explained instead of a generic
+  // "Disconnected": a refused or removed player, or (on LAN) a full game —
+  // `ROOM_FULL` is a final close from the TV host.
+  const hostError =
+    rejection ??
+    (transport.kind === "lan" && disconnectReason === ErrorCodes.ROOM_FULL
       ? "This game is full."
-      : null;
+      : null);
+
+  const retry = () => {
+    setRejection(null);
+    reconnect();
+  };
 
   const connected = status === "connected";
   const where =
@@ -172,19 +211,19 @@ function Controller({
       </div>
 
       <div
-        role={lanError ? "alert" : "status"}
+        role={hostError ? "alert" : "status"}
         style={{
           marginTop: "1rem",
           fontSize: "0.875rem",
           color: connected ? "#4ade80" : "#ef4444",
         }}
       >
-        {lanError ?? `${where}: ${STATUS_TEXT[status]}`}
+        {hostError ?? `${where}: ${STATUS_TEXT[status]}`}
       </div>
 
       {status === "disconnected" && (
         <button
-          onClick={reconnect}
+          onClick={retry}
           style={{
             marginTop: "1rem",
             padding: "0.5rem 1.25rem",
@@ -196,7 +235,7 @@ function Controller({
             cursor: "pointer",
           }}
         >
-          {lanError ? "Try again" : "Reconnect"}
+          {hostError ? "Try again" : "Reconnect"}
         </button>
       )}
 
