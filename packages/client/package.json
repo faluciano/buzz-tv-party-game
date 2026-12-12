@@ -12,6 +12,7 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "@couch-kit/client": "0.24.0",
+    "@couch-kit/core": "0.13.0",
     "@my-game/shared": "workspace:*"
   },
   "devDependencies": {

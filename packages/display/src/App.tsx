@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import QRCode from "react-qr-code";
 import {
   gameReducer,
@@ -6,11 +6,8 @@ import {
   type GameState,
   type GameAction,
 } from "@my-game/shared";
-import {
-  RelayDisplayHost,
-  RelayError,
-  type RelayDisplayStatus,
-} from "@couch-kit/display";
+import { RelayError } from "@couch-kit/display";
+import { useRelayDisplayHost } from "@couch-kit/display/react";
 
 const RELAY_URL =
   import.meta.env.VITE_RELAY_URL ??
@@ -21,7 +18,7 @@ const CONTROLLER_URL = import.meta.env.VITE_CONTROLLER_URL ?? "";
 
 /**
  * A closed room cannot be reopened: phones need a new code. Each "new room"
- * mounts a fresh `Display`, which owns a fresh `RelayDisplayHost`.
+ * mounts a fresh `Display`, whose `useRelayDisplayHost` opens a fresh room.
  */
 export default function App() {
   const [session, setSession] = useState(0);
@@ -43,29 +40,23 @@ function describeError(error: Error): string {
 }
 
 function Display({ onNewRoom }: { readonly onNewRoom: () => void }) {
+  // The hook owns the `RelayDisplayHost`: it opens the room in an effect and
+  // stops it on unmount, so a StrictMode remount never leaks or kills a room.
   // The relay assigns the code — it is the only party that can tell whether a
-  // code is already taken — so it arrives a round trip after connecting.
-  const [roomId, setRoomId] = useState<string | null>(null);
-  const [status, setStatus] = useState<RelayDisplayStatus>("connecting");
-  const [lastError, setLastError] = useState<string | null>(null);
-  const [display] = useState(
-    () =>
-      new RelayDisplayHost<GameState, GameAction>({
-        url: RELAY_URL,
-        onRoomCode: setRoomId,
-        onStatusChange: setStatus,
-        onError: (error) => {
-          console.error("[Buzz] display error:", error);
-          setLastError(describeError(error));
-        },
-        reducer: gameReducer,
-        initialState,
-      }),
-  );
+  // code is already taken — so `roomCode` arrives a round trip after connecting.
+  const {
+    state,
+    roomCode: roomId,
+    status,
+    error,
+  } = useRelayDisplayHost<GameState, GameAction>({
+    url: RELAY_URL,
+    reducer: gameReducer,
+    initialState,
+    onError: (err) => console.error("[Buzz] display error:", err),
+  });
+  const lastError = error ? describeError(error) : null;
 
-  useEffect(() => () => display.stop(), [display]);
-
-  const state = useSyncExternalStore(display.subscribe, display.getState);
   const players = Object.values(state.players).filter((p) => p.connected);
   const joinUrl =
     CONTROLLER_URL && roomId
